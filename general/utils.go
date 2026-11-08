@@ -21,12 +21,23 @@ func Optional[T any](args ...T) T {
 	return zero
 }
 
+// IsZero checks whether a value is zero: nil or a zero value.
+// For values of interface types, the contained value is checked,
+// so that typed nils (for example a nil pointer as error) and
+// contained zero values (for example any(0)) are zero, too.
+func IsZero(e any) bool {
+	v := reflect.ValueOf(e)
+	return !v.IsValid() || v.IsZero()
+}
+
 // OptionalNonZero returns the first non-zero
 // element of the given list or the zero element.
+// An element is zero, if it is nil or contains a zero
+// value (see IsZero), this includes typed nils.
 func OptionalNonZero[T any](args ...T) T {
 	var zero T
 	for _, e := range args {
-		if !reflect.ValueOf(e).IsZero() {
+		if !IsZero(e) {
 			return e
 		}
 	}
@@ -44,12 +55,10 @@ func OptionalDefaulted[T any](def T, args ...T) T {
 
 // OptionalNonZeroDefaulted returns the first non-zero
 // argument, or, if no such element is found, the given, default
-// value.
+// value. Zero elements are determined like for OptionalNonZero.
 func OptionalNonZeroDefaulted[T any](def T, args ...T) T {
-	var zero T
-
 	for _, e := range args {
-		if !reflect.DeepEqual(e, zero) {
+		if !IsZero(e) {
 			return e
 		}
 	}
